@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Scammer Analytics</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            padding: 1.5rem;
+        }
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            text-align: center;
+        }
+        .scammer-row:hover {
+            background-color: #fef3c7;
+        }
+        .flag-icon {
+            width: 24px;
+            height: 18px;
+            margin-right: 8px;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div class="min-h-screen">
+        <!-- Header -->
+        <header class="gradient-bg text-white py-6">
+            <div class="container mx-auto px-4">
+                <h1 class="text-3xl font-bold">
+                    <i class="fas fa-shield-alt mr-3"></i>
+                    Scammer Analytics Dashboard
+                </h1>
+                <p class="text-lg mt-2">Monitor and analyze scammer activity</p>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="container mx-auto px-4 py-8">
+            <!-- Stats Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div class="stat-card">
+                    <div class="text-3xl font-bold" id="totalAttempts">0</div>
+                    <div class="text-sm opacity-90">Total Attempts</div>
+                </div>
+                <div class="stat-card">
+                    <div class="text-3xl font-bold" id="uniqueVisitors">0</div>
+                    <div class="text-sm opacity-90">Unique Visitors</div>
+                </div>
+                <div class="stat-card">
+                    <div class="text-3xl font-bold" id="todayAttempts">0</div>
+                    <div class="text-sm opacity-90">Today's Attempts</div>
+                </div>
+                <div class="stat-card">
+                    <div class="text-3xl font-bold" id="completionRate">0%</div>
+                    <div class="text-sm opacity-90">Gotcha Rate</div>
+                </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="card mb-6">
+                <div class="flex flex-wrap gap-4 items-center">
+                    <button onclick="loadData()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
+                        <i class="fas fa-sync-alt mr-2"></i>Refresh Data
+                    </button>
+                    <span id="lastUpdate" class="text-sm text-gray-500">Loading...</span>
+                    <button onclick="exportData()" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">
+                        <i class="fas fa-download mr-2"></i>Export CSV
+                    </button>
+                    <button onclick="clearData()" class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700">
+                        <i class="fas fa-trash mr-2"></i>Clear Data
+                    </button>
+                    <div class="flex-1"></div>
+                    <input type="text" id="searchInput" placeholder="Search by email, name, or IP..." 
+                           class="px-4 py-2 border rounded-lg flex-1 max-w-md"
+                           onkeyup="filterTable()">
+                </div>
+            </div>
+
+            <!-- World Map Placeholder -->
+            <div class="card mb-6">
+                <h2 class="text-xl font-bold mb-4">
+                    <i class="fas fa-globe-americas mr-2 text-blue-600"></i>
+                    Global Distribution
+                </h2>
+                <div id="worldMap" class="h-64 bg-gray-100 rounded-lg flex items-center justify-center">
+                    <div class="text-center text-gray-500">
+                        <i class="fas fa-map-marked-alt text-4xl mb-2"></i>
+                        <p>World map visualization would go here</p>
+                        <p class="text-sm">Top countries: <span id="topCountries">Loading...</span></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Attempts Table -->
+            <div class="card">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-bold">
+                        <i class="fas fa-list mr-2 text-blue-600"></i>
+                        Recent Scammer Attempts
+                    </h2>
+                    <p class="text-sm text-gray-500 italic">
+                        <i class="fas fa-info-circle mr-1"></i>
+                        Click any row to see full details
+                    </p>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="border-b">
+                                <th class="text-left p-2">Time</th>
+                                <th class="text-left p-2">Name</th>
+                                <th class="text-left p-2">Email</th>
+                                <th class="text-left p-2">IP</th>
+                                <th class="text-left p-2">Location</th>
+                                <th class="text-left p-2">Action</th>
+                                <th class="text-left p-2">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attemptsTable">
+                            <tr>
+                                <td colspan="7" class="text-center p-4 text-gray-500">
+                                    Loading data...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Analytics Charts -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+                <div class="card">
+                    <h2 class="text-xl font-bold mb-4">
+                        <i class="fas fa-chart-line mr-2 text-blue-600"></i>
+                        Activity by Hour
+                    </h2>
+                    <div id="timelineChart" class="h-48"></div>
+                </div>
+                <div class="card">
+                    <h2 class="text-xl font-bold mb-4">
+                        <i class="fas fa-chart-pie mr-2 text-blue-600"></i>
+                        Action Distribution
+                    </h2>
+                    <div id="actionChart" class="h-48 overflow-y-auto"></div>
+                </div>
+            </div>
+            
+            <!-- Bot Detection Stats -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
+                <div class="card">
+                    <h3 class="font-semibold mb-2">👤 Humans</h3>
+                    <div class="text-3xl font-bold text-green-600" id="humanCount">0</div>
+                </div>
+                <div class="card">
+                    <h3 class="font-semibold mb-2">🤖 Bots</h3>
+                    <div class="text-3xl font-bold text-red-600" id="botCount">0</div>
+                </div>
+                <div class="card">
+                    <h3 class="font-semibold mb-2">⏱️ Avg Time on Page</h3>
+                    <div class="text-3xl font-bold text-blue-600" id="avgTime">0s</div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let allData = [];
+
+        // Load data on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadData();
+            setInterval(loadData, 5000); // Auto-refresh every 5 seconds
+        });
+
+        async function loadData() {
+            try {
+                // Try to load from Vercel server first
+                try {
+                    const response = await fetch('/api/get-data');
+                    if (response.ok) {
+                        const serverData = await response.json();
+                        console.log('📊 Loading data from Vercel server:', serverData.length, 'items');
+                        allData = serverData.reverse(); // Show newest first
+                        
+                        // Also update localStorage as backup
+                        localStorage.setItem('bookingAttempts', JSON.stringify(serverData));
+                    } else {
+                        throw new Error('Server unavailable');
+                    }
+                } catch (serverError) {
+                    // Fallback to localStorage
+                    console.log('⚠️ Server unavailable, using localStorage');
+                    const attempts = JSON.parse(localStorage.getItem('bookingAttempts') || '[]');
+                    console.log('📊 Loading data from localStorage:', attempts.length, 'items');
+                    allData = attempts.reverse();
+                }
+                
+                console.log('Raw data:', allData);
+                
+                updateStats();
+                updateTable();
+                updateAnalytics();
+                
+                // Show last update time
+                const now = new Date().toLocaleTimeString();
+                document.title = `Admin Dashboard - Updated ${now}`;
+                document.getElementById('lastUpdate').textContent = `Last updated: ${now} (${allData.length} records)`;
+            } catch (error) {
+                console.error('Error loading data:', error);
+            }
+        }
+
+        function updateStats() {
+            const today = new Date().toDateString();
+            
+            // Only count actual scam attempts (booking_attempt or login_attempt)
+            const scamAttempts = allData.filter(item => 
+                item.action === 'booking_attempt' || item.action === 'login_attempt'
+            );
+            
+            const todayScamAttempts = scamAttempts.filter(item => 
+                new Date(item.timestamp).toDateString() === today
+            );
+
+            const uniqueIPs = new Set(allData.map(item => item.ip || 'unknown')).size;
+            
+            // Gotcha rate = how many saw the "unavailable" message
+            const gotchaCount = allData.filter(item => item.action === 'time_unavailable').length;
+            const gotchaRate = scamAttempts.length > 0 ? 
+                Math.round((gotchaCount / scamAttempts.length) * 100) : 0;
+
+            document.getElementById('totalAttempts').textContent = scamAttempts.length;
+            document.getElementById('uniqueVisitors').textContent = uniqueIPs;
+            document.getElementById('todayAttempts').textContent = todayScamAttempts.length;
+            document.getElementById('completionRate').textContent = gotchaRate + '%';
+        }
+
+        function updateTable() {
+            const tbody = document.getElementById('attemptsTable');
+            
+            if (allData.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center p-4 text-gray-500">No data available</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = allData.slice(0, 50).map((item, index) => {
+                const date = new Date(item.timestamp);
+                const timeStr = date.toLocaleString();
+                const location = item.location ? 
+                    `${item.location.city}, ${item.location.country}` : 'Unknown';
+                const statusBadge = getStatusBadge(item.action);
+                const rowClass = item.action === 'booking_attempt' ? 'scammer-row' : '';
+
+                // Build detailed info
+                let detailsHtml = '<div class="text-xs space-y-1 mt-2">';
+                if (item.data) {
+                    if (item.data.name) detailsHtml += `<p><strong>Name:</strong> ${item.data.name}</p>`;
+                    if (item.data.email) detailsHtml += `<p><strong>Email:</strong> ${item.data.email}</p>`;
+                    if (item.data.company) detailsHtml += `<p><strong>Company:</strong> ${item.data.company}</p>`;
+                    if (item.data.phone) detailsHtml += `<p><strong>Phone:</strong> ${item.data.phone}</p>`;
+                    if (item.data.message) detailsHtml += `<p><strong>Message:</strong> ${item.data.message}</p>`;
+                    if (item.data.date) detailsHtml += `<p><strong>Selected Date:</strong> ${item.data.date}</p>`;
+                    if (item.data.time) detailsHtml += `<p><strong>Selected Time:</strong> ${item.data.time}</p>`;
+                    if (item.data.passwordLength) detailsHtml += `<p><strong>Password Length:</strong> ${item.data.passwordLength} chars</p>`;
+                }
+                if (item.ip) detailsHtml += `<p><strong>IP Address:</strong> <a href="https://whatismyipaddress.com/ip/${item.ip}" target="_blank" class="text-blue-600 hover:underline">${item.ip} 🔗</a></p>`;
+                if (item.location) {
+                    if (item.location.country) detailsHtml += `<p><strong>Country:</strong> ${item.location.country} ${item.location.country_code ? '(' + item.location.country_code + ')' : ''}</p>`;
+                    if (item.location.city) detailsHtml += `<p><strong>City:</strong> ${item.location.city}</p>`;
+                    if (item.location.region) detailsHtml += `<p><strong>Region:</strong> ${item.location.region} ${item.location.region_code ? '(' + item.location.region_code + ')' : ''}</p>`;
+                    if (item.location.postal) detailsHtml += `<p><strong>Postal Code:</strong> ${item.location.postal}</p>`;
+                    if (item.location.latitude && item.location.longitude) detailsHtml += `<p><strong>Coordinates:</strong> <a href="https://www.google.com/maps?q=${item.location.latitude},${item.location.longitude}" target="_blank" class="text-blue-600 hover:underline">${item.location.latitude}, ${item.location.longitude} 🗺️</a></p>`;
+                    if (item.location.timezone) detailsHtml += `<p><strong>IP Timezone:</strong> ${item.location.timezone}</p>`;
+                    if (item.location.isp) detailsHtml += `<p><strong>ISP:</strong> ${item.location.isp}</p>`;
+                    if (item.location.asn) detailsHtml += `<p><strong>ASN:</strong> ${item.location.asn}</p>`;
+                    if (item.location.continent) detailsHtml += `<p><strong>Continent:</strong> ${item.location.continent}</p>`;
+                    if (item.location.currency) detailsHtml += `<p><strong>Currency:</strong> ${item.location.currency}</p>`;
+                    if (item.location.languages) detailsHtml += `<p><strong>Languages:</strong> ${item.location.languages}</p>`;
+                }
+                if (item.timeOnPage) detailsHtml += `<p><strong>Time on Page:</strong> ${item.timeOnPage} seconds</p>`;
+                if (item.mouseDistance) detailsHtml += `<p><strong>Mouse Distance:</strong> ${item.mouseDistance}px</p>`;
+                if (item.mouseMovements) detailsHtml += `<p><strong>Mouse Movements:</strong> ${item.mouseMovements} tracked</p>`;
+                if (item.isBot !== undefined) {
+                    const botStatus = item.isBot ? '🤖 BOT DETECTED' : '👤 Human';
+                    detailsHtml += `<p><strong>Bot Detection:</strong> <span class="${item.isBot ? 'text-red-600 font-bold' : 'text-green-600'}">${botStatus}</span></p>`;
+                }
+                if (item.honeypotValue) detailsHtml += `<p><strong>Honeypot Value:</strong> "${item.honeypotValue}"</p>`;
+                if (item.userAgent) detailsHtml += `<p><strong>User Agent:</strong> ${item.userAgent}</p>`;
+                if (item.language) detailsHtml += `<p><strong>Browser Language:</strong> ${item.language}</p>`;
+                if (item.screenResolution) detailsHtml += `<p><strong>Screen:</strong> ${item.screenResolution}</p>`;
+                if (item.timezone) detailsHtml += `<p><strong>Browser Timezone:</strong> ${item.timezone}</p>`;
+                if (item.referrer) detailsHtml += `<p><strong>Referrer:</strong> ${item.referrer || 'Direct'}</p>`;
+                detailsHtml += '</div>';
+
+                const ipDisplay = item.ip 
+                    ? `<a href="https://whatismyipaddress.com/ip/${item.ip}" target="_blank" class="text-blue-600 hover:underline" onclick="event.stopPropagation()">${item.ip}</a>`
+                    : '-';
+
+                return `
+                    <tr class="border-b ${rowClass} cursor-pointer hover:bg-gray-50" onclick="toggleDetails(${index})">
+                        <td class="p-2">${timeStr}</td>
+                        <td class="p-2">${item.data?.name || '-'}</td>
+                        <td class="p-2">${item.data?.email || '-'}</td>
+                        <td class="p-2">${ipDisplay}</td>
+                        <td class="p-2">${location}</td>
+                        <td class="p-2">${formatAction(item.action)}</td>
+                        <td class="p-2">${statusBadge}</td>
+                    </tr>
+                    <tr id="details-${index}" class="hidden border-b bg-gray-50">
+                        <td colspan="7" class="p-4">
+                            ${detailsHtml}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function toggleDetails(index) {
+            const detailsRow = document.getElementById(`details-${index}`);
+            detailsRow.classList.toggle('hidden');
+        }
+
+        function getStatusBadge(action) {
+            const badges = {
+                'page_load': '<span class="px-2 py-1 bg-gray-100 text-gray-700 rounded text-xs">View</span>',
+                'date_selected': '<span class="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs">Date</span>',
+                'time_selected': '<span class="px-2 py-1 bg-yellow-100 text-yellow-700 rounded text-xs">Time</span>',
+                'booking_attempt': '<span class="px-2 py-1 bg-red-100 text-red-700 rounded text-xs">SCAM!</span>',
+                'time_unavailable': '<span class="px-2 py-1 bg-green-100 text-green-700 rounded text-xs">Gotcha!</span>',
+                'try_again': '<span class="px-2 py-1 bg-purple-100 text-purple-700 rounded text-xs">Retry</span>',
+                'root_access_attempt': '<span class="px-2 py-1 bg-orange-100 text-orange-700 rounded text-xs">Root</span>',
+                'login_attempt': '<span class="px-2 py-1 bg-pink-100 text-pink-700 rounded text-xs">Login</span>',
+                'captcha_solved': '<span class="px-2 py-1 bg-teal-100 text-teal-700 rounded text-xs">CAPTCHA</span>',
+                'forgot_password_attempt': '<span class="px-2 py-1 bg-indigo-100 text-indigo-700 rounded text-xs">Forgot PW</span>'
+            };
+            return badges[action] || '<span class="px-2 py-1 bg-gray-100 text-gray-700 rounded text-xs">Unknown</span>';
+        }
+
+        function formatAction(action) {
+            const actions = {
+                'page_load': 'Visited Page',
+                'date_selected': 'Selected Date',
+                'time_selected': 'Selected Time',
+                'booking_attempt': 'Tried to Book',
+                'time_unavailable': 'Saw Unavailable',
+                'try_again': 'Tried Again',
+                'root_access_attempt': 'Accessed Root',
+                'login_attempt': 'Login Attempt',
+                'captcha_solved': 'Solved CAPTCHA',
+                'forgot_password_attempt': 'Forgot Password'
+            };
+            return actions[action] || action;
+        }
+
+        function updateAnalytics() {
+            // Update top countries
+            const countries = {};
+            allData.forEach(item => {
+                if (item.location?.country) {
+                    countries[item.location.country] = (countries[item.location.country] || 0) + 1;
+                }
+            });
+
+            const topCountries = Object.entries(countries)
+                .sort(([,a], [,b]) => b - a)
+                .slice(0, 5)
+                .map(([country]) => country)
+                .join(', ');
+
+            document.getElementById('topCountries').textContent = topCountries || 'No data';
+            
+            // Activity by hour chart
+            const hourCounts = new Array(24).fill(0);
+            allData.forEach(item => {
+                const hour = new Date(item.timestamp).getHours();
+                hourCounts[hour]++;
+            });
+            
+            const maxCount = Math.max(...hourCounts, 1);
+            const timelineHTML = hourCounts.map((count, hour) => {
+                const height = (count / maxCount) * 100;
+                return `
+                    <div class="flex flex-col items-center" style="width: 4%;">
+                        <div class="text-xs mb-1">${count}</div>
+                        <div class="w-full bg-blue-500 rounded-t" style="height: ${height}%; min-height: 2px;"></div>
+                        <div class="text-xs mt-1">${hour}</div>
+                    </div>
+                `;
+            }).join('');
+            document.getElementById('timelineChart').innerHTML = `<div class="flex items-end justify-between h-full gap-1">${timelineHTML}</div>`;
+            
+            // Action distribution
+            const actionCounts = {};
+            allData.forEach(item => {
+                actionCounts[item.action] = (actionCounts[item.action] || 0) + 1;
+            });
+            
+            const actionHTML = Object.entries(actionCounts)
+                .sort(([,a], [,b]) => b - a)
+                .map(([action, count]) => {
+                    const percentage = ((count / allData.length) * 100).toFixed(1);
+                    return `
+                        <div class="mb-2">
+                            <div class="flex justify-between text-sm mb-1">
+                                <span>${formatAction(action)}</span>
+                                <span class="font-semibold">${count} (${percentage}%)</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-blue-600 h-2 rounded-full" style="width: ${percentage}%"></div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            document.getElementById('actionChart').innerHTML = actionHTML || '<p class="text-gray-500">No data</p>';
+            
+            // Bot detection stats
+            const humans = allData.filter(item => item.isBot === false).length;
+            const bots = allData.filter(item => item.isBot === true).length;
+            const avgTime = allData.length > 0 
+                ? Math.round(allData.reduce((sum, item) => sum + (item.timeOnPage || 0), 0) / allData.length)
+                : 0;
+            
+            document.getElementById('humanCount').textContent = humans;
+            document.getElementById('botCount').textContent = bots;
+            document.getElementById('avgTime').textContent = avgTime + 's';
+        }
+
+        function filterTable() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const rows = document.querySelectorAll('#attemptsTable tr');
+
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(searchTerm) ? '' : 'none';
+            });
+        }
+
+        function exportData() {
+            if (allData.length === 0) {
+                alert('No data to export');
+                return;
+            }
+
+            const csv = [
+                ['Timestamp', 'Action', 'Name', 'Email', 'Company', 'Phone', 'IP', 'Country', 'City', 'ISP', 'TimeOnPage', 'MouseDistance', 'IsBot', 'Status'].join(','),
+                ...allData.map(item => [
+                    item.timestamp,
+                    item.action,
+                    item.data?.name || '',
+                    item.data?.email || '',
+                    item.data?.company || '',
+                    item.data?.phone || '',
+                    item.ip || '',
+                    item.location?.country || '',
+                    item.location?.city || '',
+                    item.location?.isp || '',
+                    item.timeOnPage || 0,
+                    item.mouseDistance || 0,
+                    item.isBot ? 'BOT' : 'Human',
+                    formatAction(item.action)
+                ].map(field => `"${String(field).replace(/"/g, '""')}"`).join(','))
+            ].join('\n');
+
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `scammer_data_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+        }
+        
+        // Auto-save disabled - use manual export button instead
+        // Data is already persisted in localStorage
+        // Click "Export CSV" button when you want to download
+
+        function clearData() {
+            if (confirm('Are you sure you want to clear all data? This cannot be undone.')) {
+                localStorage.removeItem('bookingAttempts');
+                allData = [];
+                loadData();
+                alert('Data cleared successfully');
+            }
+        }
+
+        // Add some keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            if (e.ctrlKey || e.metaKey) {
+                switch(e.key) {
+                    case 'r':
+                        e.preventDefault();
+                        loadData();
+                        break;
+                    case 'e':
+                        e.preventDefault();
+                        exportData();
+                        break;
+                    case 'f':
+                        e.preventDefault();
+                        document.getElementById('searchInput').focus();
+                        break;
+                }
+            }
+        });
+
+        // Add real-time updates indicator
+        setInterval(() => {
+            const indicator = document.createElement('div');
+            indicator.className = 'fixed top-4 right-4 bg-green-500 text-white px-3 py-1 rounded-full text-sm';
+            indicator.textContent = 'Live';
+            document.body.appendChild(indicator);
+            setTimeout(() => indicator.remove(), 2000);
+        }, 60000); // Every minute
+    </script>
+</body>
+</html>

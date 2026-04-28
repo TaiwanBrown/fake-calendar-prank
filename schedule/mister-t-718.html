@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meeting Scheduler - Book Your Appointment</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        .calendar-day {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border-radius: 0.375rem;
+            transition: all 0.2s;
+        }
+        .calendar-day:hover:not(.disabled):not(.selected) {
+            background-color: #e5e7eb;
+        }
+        .calendar-day.selected {
+            background-color: #3b82f6;
+            color: white;
+        }
+        .calendar-day.disabled {
+            color: #d1d5db;
+            cursor: not-allowed;
+        }
+        .calendar-day.today {
+            border: 2px solid #3b82f6;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Main Container -->
+    <div id="app" class="min-h-screen">
+        <!-- Header -->
+        <header class="gradient-bg text-white py-12">
+            <div class="container mx-auto px-4 text-center">
+                <h1 class="text-4xl md:text-5xl font-bold mb-4">
+                    <i class="fas fa-calendar-check mr-3"></i>
+                    Meeting Scheduler
+                </h1>
+                <p class="text-xl md:text-2xl mb-6">Book Your Appointment</p>
+                <div class="flex flex-wrap justify-center gap-6 text-sm">
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-video"></i>
+                        <span>Video Call</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-clock"></i>
+                        <span>30 Minutes</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-globe"></i>
+                        <span>Available Worldwide</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="container mx-auto px-4 py-8">
+            <div class="max-w-2xl mx-auto">
+                <div class="bg-white rounded-lg shadow-lg p-8 fade-in">
+                    <form id="bookingForm" class="space-y-6">
+                        <!-- Date Selection -->
+                        <div>
+                            <h3 class="text-lg font-semibold mb-4 flex items-center">
+                                <i class="fas fa-calendar-alt mr-2 text-blue-600"></i>
+                                Select a Date
+                            </h3>
+                            <div id="calendarWidget" class="border border-gray-300 rounded-lg p-4">
+                                <div class="flex justify-between items-center mb-4">
+                                    <button type="button" id="prevMonth" class="p-2 hover:bg-gray-100 rounded">
+                                        <i class="fas fa-chevron-left"></i>
+                                    </button>
+                                    <h4 id="currentMonth" class="font-semibold text-lg"></h4>
+                                    <button type="button" id="nextMonth" class="p-2 hover:bg-gray-100 rounded">
+                                        <i class="fas fa-chevron-right"></i>
+                                    </button>
+                                </div>
+                                <div class="grid grid-cols-7 gap-1 mb-2">
+                                    <div class="text-center text-sm font-medium text-gray-600">Sun</div>
+                                    <div class="text-center text-sm font-medium text-gray-600">Mon</div>
+                                    <div class="text-center text-sm font-medium text-gray-600">Tue</div>
+                                    <div class="text-center text-sm font-medium text-gray-600">Wed</div>
+                                    <div class="text-center text-sm font-medium text-gray-600">Thu</div>
+                                    <div class="text-center text-sm font-medium text-gray-600">Fri</div>
+                                    <div class="text-center text-sm font-medium text-gray-600">Sat</div>
+                                </div>
+                                <div id="calendarDays" class="grid grid-cols-7 gap-1"></div>
+                            </div>
+                        </div>
+
+                        <!-- Time Selection -->
+                        <div id="timeSelection" class="hidden">
+                            <h3 class="text-lg font-semibold mb-4 flex items-center">
+                                <i class="fas fa-clock mr-2 text-blue-600"></i>
+                                Available Times
+                            </h3>
+                            <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                                <button type="button" class="time-slot p-3 rounded-lg border-2 border-gray-200 hover:border-blue-500 transition-colors">
+                                    9:00 AM
+                                </button>
+                                <button type="button" class="time-slot p-3 rounded-lg border-2 border-gray-200 hover:border-blue-500 transition-colors">
+                                    10:00 AM
+                                </button>
+                                <button type="button" class="time-slot p-3 rounded-lg border-2 border-gray-200 hover:border-blue-500 transition-colors">
+                                    11:00 AM
+                                </button>
+                                <button type="button" class="time-slot p-3 rounded-lg border-2 border-gray-200 hover:border-blue-500 transition-colors">
+                                    2:00 PM
+                                </button>
+                                <button type="button" class="time-slot p-3 rounded-lg border-2 border-gray-200 hover:border-blue-500 transition-colors">
+                                    3:00 PM
+                                </button>
+                                <button type="button" class="time-slot p-3 rounded-lg border-2 border-gray-200 hover:border-blue-500 transition-colors">
+                                    4:00 PM
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Contact Information -->
+                        <div id="contactInfo" class="hidden space-y-4">
+                            <h3 class="text-lg font-semibold mb-4 flex items-center">
+                                <i class="fas fa-user mr-2 text-blue-600"></i>
+                                Your Information
+                            </h3>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">
+                                    Full Name *
+                                </label>
+                                <input
+                                    type="text"
+                                    id="nameInput"
+                                    class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                    required
+                                />
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">
+                                    Email Address *
+                                </label>
+                                <input
+                                    type="email"
+                                    id="emailInput"
+                                    class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                    required
+                                />
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">
+                                    Company Name
+                                </label>
+                                <input
+                                    type="text"
+                                    id="companyInput"
+                                    class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                />
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">
+                                    Phone Number
+                                </label>
+                                <input
+                                    type="tel"
+                                    id="phoneInput"
+                                    class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                />
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">
+                                    What would you like to discuss?
+                                </label>
+                                <textarea
+                                    id="messageInput"
+                                    rows="3"
+                                    class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                    placeholder="Tell us about your business goals..."
+                                ></textarea>
+                            </div>
+
+                            <!-- Honeypot field - hidden from humans, visible to bots -->
+                            <div style="position: absolute; left: -9999px; opacity: 0; pointer-events: none;" aria-hidden="true">
+                                <label for="website">Website (leave blank)</label>
+                                <input type="text" id="website" name="website" tabindex="-1" autocomplete="off" />
+                            </div>
+                        </div>
+
+                        <!-- CAPTCHA -->
+                        <div id="captchaSection" class="hidden">
+                            <h3 class="text-lg font-semibold mb-4 flex items-center">
+                                <i class="fas fa-shield-alt mr-2 text-blue-600"></i>
+                                Verify You're Human
+                            </h3>
+                            <div class="bg-gray-50 border border-gray-300 rounded-lg p-4">
+                                <div class="flex items-center gap-4">
+                                    <div id="captchaQuestion" class="text-lg font-mono bg-white px-4 py-3 rounded border-2 border-gray-400"></div>
+                                    <span class="text-lg">=</span>
+                                    <input
+                                        type="number"
+                                        id="captchaInput"
+                                        class="w-24 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                        placeholder="?"
+                                        required
+                                    />
+                                </div>
+                                <p class="text-sm text-gray-500 mt-2">Please solve this simple math problem to continue</p>
+                            </div>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <div id="submitSection" class="hidden">
+                            <button
+                                type="submit"
+                                class="w-full bg-blue-600 text-white py-3 px-6 rounded-lg font-semibold hover:bg-blue-700 transition-colors pulse"
+                            >
+                                <i class="fas fa-check-circle mr-2"></i>
+                                Schedule Meeting
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirmationModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-lg shadow-xl p-8 max-w-md w-full fade-in">
+            <div class="text-center">
+                <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-check text-green-600 text-2xl"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-gray-900 mb-2">
+                    Meeting Scheduled!
+                </h2>
+                <p class="text-gray-600 mb-4">
+                    Your appointment has been confirmed.
+                </p>
+                <div class="bg-gray-50 rounded-lg p-4 mb-6 text-left">
+                    <p class="font-semibold mb-2">Meeting Details:</p>
+                    <p class="text-sm text-gray-600">Date: <span id="confirmDate"></span></p>
+                    <p class="text-sm text-gray-600">Time: <span id="confirmTime"></span></p>
+                    <p class="text-sm text-gray-600">Name: <span id="confirmName"></span></p>
+                    <p class="text-sm text-gray-600">Email: <span id="confirmEmail"></span></p>
+                </div>
+                <p class="text-sm text-gray-500">
+                    A confirmation email has been sent to <span id="confirmEmail2"></span>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Unavailable Modal -->
+    <div id="unavailableModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-lg shadow-xl p-8 max-w-md w-full fade-in">
+            <div class="text-center">
+                <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-exclamation-triangle text-red-600 text-2xl"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-gray-900 mb-2">
+                    Oh no! That time slot was just booked.
+                </h2>
+                <p class="text-gray-600 mb-6">
+                    Someone else just scheduled this meeting time. Please select another available slot.
+                </p>
+                <button
+                    id="tryAgainBtn"
+                    class="w-full bg-blue-600 text-white py-3 px-6 rounded-lg font-semibold hover:bg-blue-700 transition-colors"
+                >
+                    <i class="fas fa-redo mr-2"></i>
+                    Try Another Time
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../shared-tracking.js"></script>
+</body>
+</html>

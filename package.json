@@ -1,0 +1,9 @@
+{
+  "name": "anti-scammer-calendar",
+  "version": "1.0.0",
+  "description": "Fake calendar system to prank scammers",
+  "type": "module",
+  "dependencies": {
+    "@vercel/kv": "^1.0.1"
+  }
+}
